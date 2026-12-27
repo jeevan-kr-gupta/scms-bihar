@@ -1,0 +1,23 @@
+# Firebase local cache & logs
+.firebase/
+firebase-debug.log
+firestore-debug.log
+*.log
+
+# Node & environment secrets
+node_modules/
+.env
+.env.*
+
+# Local databases & personal student data (never commit)
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+data/
+
+# OS / Editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

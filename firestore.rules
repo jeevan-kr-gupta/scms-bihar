@@ -1,0 +1,595 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model — SCMS-Bihar (Children Teaching Centre)
+// ===============================================================
+//
+// Multi-tenant coaching management PWA with strict per-user isolation.
+// Every signed-up Firebase Auth account owns ONLY users/{uid} and its
+// subcollections (NO cross-tenant access). The sole public collection is
+// public_reviews/{reviewId} for the home page Reviews & Star Rating system.
+//
+// Collection: public_reviews/{reviewId}
+//   - name: string (required, 2..60, immutable on update)
+//   - role: string (required, 0..60, immutable on update)
+//   - rating: int (required, 1..5, immutable on update)
+//   - comment: string (required, 5..600, immutable on update)
+//   - helpfulCount: int (required, == 0 on create, strictly +1 only on update)
+//   - createdAt: timestamp (required, == request.time on create, immutable on update)
+//   Access: public read, validated public create, helpfulCount-only +1 update, no delete.
+//
+// Collection: users/{uid}
+//   - fullName: string (required, 1..120)
+//   - centreName: string (required, 1..160)
+//   - mobile: string (optional, 0..25)
+//   - email: string (required, valid email, <= 254)
+//   - createdAt: string (1..64) | timestamp (required, immutable on update)
+//   - updatedAt: string (1..64) | timestamp (optional)
+//
+// Subcollection: users/{uid}/settings/{docId}
+//   - instituteName: string (optional, 0..160)
+//   - ownerName: string (optional, 0..120)
+//   - address: string (optional, 0..400)
+//   - phone: string (optional, 0..30)
+//   - email: string (optional, "" or valid email, <= 254)
+//   - upiId: string (optional, 0..100)
+//   - upiPayeeName: string (optional, 0..120)
+//   - goodThreshold: number (optional, 0..100, >= satisfactoryThreshold if both set)
+//   - satisfactoryThreshold: number (optional, 0..100)
+//   - feeDueDay: int (optional, 1..28)
+//   - reminderCooldownDays: int (optional, 0..365)
+//   - receiptFooter: string (optional, 0..500)
+//   - createdAt: string (1..64) | timestamp (optional, immutable if already set)
+//   - updatedAt: string (1..64) | timestamp (optional)
+//
+// Subcollection: users/{uid}/classes/{classId}
+//   - name: string (required, 1..120)
+//   - description: string (optional, 0..500)
+//   - defaultMonthlyFee: number (required, 0..1000000)
+//   - createdAt: string (1..64) | timestamp (required, immutable on update)
+//   - updatedAt: string (1..64) | timestamp (optional)
+//
+// Subcollection: users/{uid}/students/{studentId}
+//   - studentCode: string (required, 1..40)
+//   - name: string (required, 1..120)
+//   - parentName: string (optional, 0..120)
+//   - mobile: string (optional, 0..25)
+//   - mobile2: string (optional, 0..25)
+//   - classId: string (optional, 0..128)
+//   - className: string (optional, 0..120)
+//   - address: string (optional, 0..500)
+//   - admissionDate: string (optional, 0..32)
+//   - monthlyFee: number (required, 0..1000000)
+//   - parentConsent: bool (required)
+//   - active: bool (required)
+//   - createdAt: string (1..64) | timestamp (required, immutable on update)
+//   - updatedAt: string (1..64) | timestamp (optional)
+//
+// Subcollection: users/{uid}/fees/{feeId}
+//   - studentId: string (required, 1..128, immutable on update)
+//   - studentCode: string (required, 1..40)
+//   - studentName: string (required, 1..120)
+//   - parentName: string (optional, 0..120)
+//   - mobile: string (optional, 0..25)
+//   - mobile2: string (optional, 0..25)
+//   - className: string (optional, 0..120)
+//   - feeMonth: string (required, 1..20)
+//   - periodStart: string (optional, 0..32)
+//   - periodEnd: string (optional, 0..32)
+//   - amountDue: number (required, 0..10000000)
+//   - amountPaid: number (required, 0..10000000)
+//   - status: string (required, enum: 'PAID' | 'PARTIAL' | 'PENDING')
+//   - dueDate: string (optional, 0..32)
+//   - remarks: string (optional, 0..500)
+//   - createdAt: string (1..64) | timestamp (required, immutable on update)
+//   - updatedAt: string (1..64) | timestamp (optional)
+//
+// Subcollection: users/{uid}/fee_payments/{paymentId}
+//   - feeId: string (required, 1..128, immutable on update)
+//   - studentId: string (required, 1..128, immutable on update)
+//   - studentCode: string (required, 1..40)
+//   - studentName: string (required, 1..120)
+//   - className: string (optional, 0..120)
+//   - feeMonth: string (required, 1..20)
+//   - receiptNo: string (required, 1..60, immutable on update)
+//   - amount: number (required, > 0 and <= 10000000)
+//   - paymentMode: string (required, 1..40)
+//   - paymentDate: string (required, 1..32)
+//   - confirmedBy: string (optional, 0..120)
+//   - referenceNo: string (optional, 0..120)
+//   - notes: string (optional, 0..500)
+//   - createdAt: string (1..64) | timestamp (required, immutable on update)
+//   - updatedAt: string (1..64) | timestamp (optional)
+//
+// Subcollection: users/{uid}/attendance/{attId}
+//   - studentId: string (required, 1..128, immutable on update)
+//   - studentCode: string (required, 1..40)
+//   - studentName: string (required, 1..120)
+//   - className: string (optional, 0..120)
+//   - attendanceDate: string (required, 1..32, immutable on update)
+//   - status: string (required, enum: 'PRESENT' | 'ABSENT')
+//   - remarks: string (optional, 0..500)
+//   - createdAt: string (1..64) | timestamp (required, immutable on update)
+//   - updatedAt: string (1..64) | timestamp (optional)
+//
+// Subcollection: users/{uid}/exams/{examId}
+//   - title: string (required, 1..160)
+//   - subject: string (required, 1..120)
+//   - classId: string (optional, 0..128)
+//   - className: string (optional, 0..120)
+//   - examDate: string (required, 1..32)
+//   - totalMarks: number (required, > 0 and <= 10000)
+//   - notes: string (optional, 0..1000)
+//   - createdAt: string (1..64) | timestamp (required, immutable on update)
+//   - updatedAt: string (1..64) | timestamp (optional)
+//
+// Subcollection: users/{uid}/results/{resultId}
+//   - examId: string (required, 1..128, immutable on update)
+//   - examTitle: string (required, 1..160)
+//   - subject: string (required, 1..120)
+//   - examDate: string (required, 1..32)
+//   - totalMarks: number (required, > 0 and <= 10000)
+//   - studentId: string (required, 1..128, immutable on update)
+//   - studentCode: string (required, 1..40)
+//   - studentName: string (required, 1..120)
+//   - mobile: string (optional, 0..25)
+//   - mobile2: string (optional, 0..25)
+//   - className: string (optional, 0..120)
+//   - marksObtained: number (required, 0..totalMarks)
+//   - percentage: number (required, 0..100)
+//   - category: string (required, 1..60)
+//   - remarks: string (optional, 0..500)
+//   - createdAt: string (1..64) | timestamp (required, immutable on update)
+//   - updatedAt: string (1..64) | timestamp (optional)
+//
+// Subcollection: users/{uid}/notifications/{notifId}
+//   - studentId: string (optional, 0..128)
+//   - studentCode: string (optional, 0..40)
+//   - studentName: string (optional, 0..120)
+//   - mobile: string (optional, 0..25)
+//   - channel: string (required, 1..40)
+//   - category: string (required, 1..60)
+//   - referenceKey: string (optional, 0..160)
+//   - messageText: string (required, 1..4000)
+//   - status: string (required, 1..40)
+//   - consentVerified: bool (required)
+//   - sentAt: string (1..64) | timestamp (required, immutable on update)
+//   - updatedAt: string (1..64) | timestamp (optional)
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return isAuthenticated() && request.auth.uid == uid;
+    }
+
+    function hasRequiredFields(data, fields) {
+      return data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(data, fields) {
+      return data.keys().hasOnly(fields);
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isValidString(value, minLen, maxLen) {
+      return value is string &&
+        value.size() >= minLen &&
+        value.size() <= maxLen;
+    }
+
+    function isValidOptionalString(data, field, minLen, maxLen) {
+      return !(field in data) || isValidString(data[field], minLen, maxLen);
+    }
+
+    function isValidEmail(email) {
+      return email is string &&
+        email.size() <= 254 &&
+        email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    function isValidOptionalEmail(data, field) {
+      return !(field in data) ||
+        data[field] == "" ||
+        isValidEmail(data[field]);
+    }
+
+    function isValidNumberRange(value, minVal, maxVal) {
+      return value is number && value >= minVal && value <= maxVal;
+    }
+
+    function isValidOptionalNumberRange(data, field, minVal, maxVal) {
+      return !(field in data) || isValidNumberRange(data[field], minVal, maxVal);
+    }
+
+    function isValidPositiveNumber(value, maxVal) {
+      return value is number && value > 0 && value <= maxVal;
+    }
+
+    function isValidDateOrTimestamp(value) {
+      return (value is timestamp && value <= request.time + duration.value(5, 'm')) ||
+        isValidString(value, 1, 64);
+    }
+
+    function isValidOptionalDateOrTimestamp(data, field) {
+      return !(field in data) || isValidDateOrTimestamp(data[field]);
+    }
+
+    // ===============================================================
+    // Domain Validators (Used in BOTH create and update rules)
+    // ===============================================================
+
+    function isValidUserProfile(data) {
+      return hasOnlyAllowedFields(data, [
+          'fullName', 'centreName', 'mobile', 'email', 'createdAt', 'updatedAt'
+        ]) &&
+        hasRequiredFields(data, ['fullName', 'centreName', 'email', 'createdAt']) &&
+        isValidString(data.fullName, 1, 120) &&
+        isValidString(data.centreName, 1, 160) &&
+        isValidOptionalString(data, 'mobile', 0, 25) &&
+        isValidEmail(data.email) &&
+        isValidDateOrTimestamp(data.createdAt) &&
+        isValidOptionalDateOrTimestamp(data, 'updatedAt');
+    }
+
+    function isValidSettings(data) {
+      return hasOnlyAllowedFields(data, [
+          'instituteName', 'ownerName', 'address', 'phone', 'email',
+          'upiId', 'upiPayeeName', 'goodThreshold',
+          'satisfactoryThreshold', 'feeDueDay', 'reminderCooldownDays',
+          'receiptFooter', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidOptionalString(data, 'instituteName', 0, 160) &&
+        isValidOptionalString(data, 'ownerName', 0, 120) &&
+        isValidOptionalString(data, 'address', 0, 400) &&
+        isValidOptionalString(data, 'phone', 0, 30) &&
+        isValidOptionalEmail(data, 'email') &&
+        isValidOptionalString(data, 'upiId', 0, 100) &&
+        isValidOptionalString(data, 'upiPayeeName', 0, 120) &&
+        isValidOptionalNumberRange(data, 'goodThreshold', 0, 100) &&
+        isValidOptionalNumberRange(data, 'satisfactoryThreshold', 0, 100) &&
+        (!('goodThreshold' in data) || !('satisfactoryThreshold' in data) ||
+          data.goodThreshold >= data.satisfactoryThreshold) &&
+        (!('feeDueDay' in data) ||
+          (data.feeDueDay is int && data.feeDueDay >= 1 && data.feeDueDay <= 28)) &&
+        (!('reminderCooldownDays' in data) ||
+          (data.reminderCooldownDays is int &&
+            data.reminderCooldownDays >= 0 &&
+            data.reminderCooldownDays <= 365)) &&
+        isValidOptionalString(data, 'receiptFooter', 0, 500) &&
+        isValidOptionalDateOrTimestamp(data, 'createdAt') &&
+        isValidOptionalDateOrTimestamp(data, 'updatedAt');
+    }
+
+    function isValidClass(data) {
+      return hasOnlyAllowedFields(data, [
+          'name', 'description', 'defaultMonthlyFee', 'createdAt', 'updatedAt'
+        ]) &&
+        hasRequiredFields(data, ['name', 'defaultMonthlyFee', 'createdAt']) &&
+        isValidString(data.name, 1, 120) &&
+        isValidOptionalString(data, 'description', 0, 500) &&
+        isValidNumberRange(data.defaultMonthlyFee, 0, 1000000) &&
+        isValidDateOrTimestamp(data.createdAt) &&
+        isValidOptionalDateOrTimestamp(data, 'updatedAt');
+    }
+
+    function isValidStudent(data) {
+      return hasOnlyAllowedFields(data, [
+          'studentCode', 'name', 'parentName', 'mobile', 'mobile2', 'classId',
+          'className', 'address', 'admissionDate', 'monthlyFee',
+          'parentConsent', 'active', 'createdAt', 'updatedAt'
+        ]) &&
+        hasRequiredFields(data, [
+          'studentCode', 'name', 'monthlyFee', 'parentConsent', 'active', 'createdAt'
+        ]) &&
+        isValidString(data.studentCode, 1, 40) &&
+        isValidString(data.name, 1, 120) &&
+        isValidOptionalString(data, 'parentName', 0, 120) &&
+        isValidOptionalString(data, 'mobile', 0, 25) &&
+        isValidOptionalString(data, 'mobile2', 0, 25) &&
+        isValidOptionalString(data, 'classId', 0, 128) &&
+        isValidOptionalString(data, 'className', 0, 120) &&
+        isValidOptionalString(data, 'address', 0, 500) &&
+        isValidOptionalString(data, 'admissionDate', 0, 32) &&
+        isValidNumberRange(data.monthlyFee, 0, 1000000) &&
+        data.parentConsent is bool &&
+        data.active is bool &&
+        isValidDateOrTimestamp(data.createdAt) &&
+        isValidOptionalDateOrTimestamp(data, 'updatedAt');
+    }
+
+    function isValidFee(data) {
+      return hasOnlyAllowedFields(data, [
+          'studentId', 'studentCode', 'studentName', 'parentName', 'mobile',
+          'mobile2', 'className', 'feeMonth', 'periodStart', 'periodEnd', 'amountDue',
+          'amountPaid', 'status', 'dueDate', 'remarks', 'createdAt', 'updatedAt'
+        ]) &&
+        hasRequiredFields(data, [
+          'studentId', 'studentCode', 'studentName', 'feeMonth',
+          'amountDue', 'amountPaid', 'status', 'createdAt'
+        ]) &&
+        isValidString(data.studentId, 1, 128) &&
+        isValidString(data.studentCode, 1, 40) &&
+        isValidString(data.studentName, 1, 120) &&
+        isValidOptionalString(data, 'parentName', 0, 120) &&
+        isValidOptionalString(data, 'mobile', 0, 25) &&
+        isValidOptionalString(data, 'mobile2', 0, 25) &&
+        isValidOptionalString(data, 'className', 0, 120) &&
+        isValidString(data.feeMonth, 1, 20) &&
+        isValidOptionalString(data, 'periodStart', 0, 32) &&
+        isValidOptionalString(data, 'periodEnd', 0, 32) &&
+        isValidNumberRange(data.amountDue, 0, 10000000) &&
+        isValidNumberRange(data.amountPaid, 0, 10000000) &&
+        data.status in ['PAID', 'PARTIAL', 'PENDING'] &&
+        isValidOptionalString(data, 'dueDate', 0, 32) &&
+        isValidOptionalString(data, 'remarks', 0, 500) &&
+        isValidDateOrTimestamp(data.createdAt) &&
+        isValidOptionalDateOrTimestamp(data, 'updatedAt');
+    }
+
+    function isValidFeePayment(data) {
+      return hasOnlyAllowedFields(data, [
+          'feeId', 'studentId', 'studentCode', 'studentName', 'className',
+          'feeMonth', 'receiptNo', 'amount', 'paymentMode', 'paymentDate',
+          'confirmedBy', 'referenceNo', 'notes', 'createdAt', 'updatedAt'
+        ]) &&
+        hasRequiredFields(data, [
+          'feeId', 'studentId', 'studentCode', 'studentName', 'feeMonth',
+          'receiptNo', 'amount', 'paymentMode', 'paymentDate', 'createdAt'
+        ]) &&
+        isValidString(data.feeId, 1, 128) &&
+        isValidString(data.studentId, 1, 128) &&
+        isValidString(data.studentCode, 1, 40) &&
+        isValidString(data.studentName, 1, 120) &&
+        isValidOptionalString(data, 'className', 0, 120) &&
+        isValidString(data.feeMonth, 1, 20) &&
+        isValidString(data.receiptNo, 1, 60) &&
+        isValidPositiveNumber(data.amount, 10000000) &&
+        isValidString(data.paymentMode, 1, 40) &&
+        isValidString(data.paymentDate, 1, 32) &&
+        isValidOptionalString(data, 'confirmedBy', 0, 120) &&
+        isValidOptionalString(data, 'referenceNo', 0, 120) &&
+        isValidOptionalString(data, 'notes', 0, 500) &&
+        isValidDateOrTimestamp(data.createdAt) &&
+        isValidOptionalDateOrTimestamp(data, 'updatedAt');
+    }
+
+    function isValidAttendance(data) {
+      return hasOnlyAllowedFields(data, [
+          'studentId', 'studentCode', 'studentName', 'className',
+          'attendanceDate', 'status', 'remarks', 'createdAt', 'updatedAt'
+        ]) &&
+        hasRequiredFields(data, [
+          'studentId', 'studentCode', 'studentName',
+          'attendanceDate', 'status', 'createdAt'
+        ]) &&
+        isValidString(data.studentId, 1, 128) &&
+        isValidString(data.studentCode, 1, 40) &&
+        isValidString(data.studentName, 1, 120) &&
+        isValidOptionalString(data, 'className', 0, 120) &&
+        isValidString(data.attendanceDate, 1, 32) &&
+        data.status in ['PRESENT', 'ABSENT'] &&
+        isValidOptionalString(data, 'remarks', 0, 500) &&
+        isValidDateOrTimestamp(data.createdAt) &&
+        isValidOptionalDateOrTimestamp(data, 'updatedAt');
+    }
+
+    function isValidExam(data) {
+      return hasOnlyAllowedFields(data, [
+          'title', 'subject', 'classId', 'className', 'examDate',
+          'totalMarks', 'notes', 'createdAt', 'updatedAt'
+        ]) &&
+        hasRequiredFields(data, ['title', 'subject', 'examDate', 'totalMarks', 'createdAt']) &&
+        isValidString(data.title, 1, 160) &&
+        isValidString(data.subject, 1, 120) &&
+        isValidOptionalString(data, 'classId', 0, 128) &&
+        isValidOptionalString(data, 'className', 0, 120) &&
+        isValidString(data.examDate, 1, 32) &&
+        isValidPositiveNumber(data.totalMarks, 10000) &&
+        isValidOptionalString(data, 'notes', 0, 1000) &&
+        isValidDateOrTimestamp(data.createdAt) &&
+        isValidOptionalDateOrTimestamp(data, 'updatedAt');
+    }
+
+    function isValidResult(data) {
+      return hasOnlyAllowedFields(data, [
+          'examId', 'examTitle', 'subject', 'examDate', 'totalMarks',
+          'studentId', 'studentCode', 'studentName', 'mobile', 'mobile2', 'className',
+          'marksObtained', 'percentage', 'category', 'remarks',
+          'createdAt', 'updatedAt'
+        ]) &&
+        hasRequiredFields(data, [
+          'examId', 'examTitle', 'subject', 'examDate', 'totalMarks',
+          'studentId', 'studentCode', 'studentName',
+          'marksObtained', 'percentage', 'category', 'createdAt'
+        ]) &&
+        isValidString(data.examId, 1, 128) &&
+        isValidString(data.examTitle, 1, 160) &&
+        isValidString(data.subject, 1, 120) &&
+        isValidString(data.examDate, 1, 32) &&
+        isValidPositiveNumber(data.totalMarks, 10000) &&
+        isValidString(data.studentId, 1, 128) &&
+        isValidString(data.studentCode, 1, 40) &&
+        isValidString(data.studentName, 1, 120) &&
+        isValidOptionalString(data, 'mobile', 0, 25) &&
+        isValidOptionalString(data, 'mobile2', 0, 25) &&
+        isValidOptionalString(data, 'className', 0, 120) &&
+        isValidNumberRange(data.marksObtained, 0, data.totalMarks) &&
+        isValidNumberRange(data.percentage, 0, 100) &&
+        isValidString(data.category, 1, 60) &&
+        isValidOptionalString(data, 'remarks', 0, 500) &&
+        isValidDateOrTimestamp(data.createdAt) &&
+        isValidOptionalDateOrTimestamp(data, 'updatedAt');
+    }
+
+    function isValidNotification(data) {
+      return hasOnlyAllowedFields(data, [
+          'studentId', 'studentCode', 'studentName', 'mobile',
+          'channel', 'category', 'referenceKey', 'messageText',
+          'status', 'consentVerified', 'sentAt', 'updatedAt'
+        ]) &&
+        hasRequiredFields(data, [
+          'channel', 'category', 'messageText',
+          'status', 'consentVerified', 'sentAt'
+        ]) &&
+        isValidOptionalString(data, 'studentId', 0, 128) &&
+        isValidOptionalString(data, 'studentCode', 0, 40) &&
+        isValidOptionalString(data, 'studentName', 0, 120) &&
+        isValidOptionalString(data, 'mobile', 0, 25) &&
+        isValidString(data.channel, 1, 40) &&
+        isValidString(data.category, 1, 60) &&
+        isValidOptionalString(data, 'referenceKey', 0, 160) &&
+        isValidString(data.messageText, 1, 4000) &&
+        isValidString(data.status, 1, 40) &&
+        data.consentVerified is bool &&
+        isValidDateOrTimestamp(data.sentAt) &&
+        isValidOptionalDateOrTimestamp(data, 'updatedAt');
+    }
+
+    function isValidPublicReview(data) {
+      return hasOnlyAllowedFields(data, [
+          'name', 'role', 'rating', 'comment', 'helpfulCount', 'createdAt'
+        ]) &&
+        hasRequiredFields(data, [
+          'name', 'role', 'rating', 'comment', 'helpfulCount', 'createdAt'
+        ]) &&
+        isValidString(data.name, 2, 60) &&
+        isValidString(data.role, 0, 60) &&
+        data.rating is int &&
+        data.rating >= 1 &&
+        data.rating <= 5 &&
+        isValidString(data.comment, 5, 600) &&
+        data.helpfulCount is int &&
+        data.helpfulCount >= 0 &&
+        data.createdAt is timestamp;
+    }
+
+    // ===============================================================
+    // Tenant Isolation: users/{uid} and its subcollections
+    // ===============================================================
+
+    match /users/{uid} {
+      allow read: if isOwner(uid);
+      allow create: if isOwner(uid) && isValidUserProfile(request.resource.data);
+      allow update: if isOwner(uid) &&
+        isValidUserProfile(request.resource.data) &&
+        areImmutableFieldsUnchanged(['createdAt']);
+      allow delete: if isOwner(uid);
+
+      match /settings/{docId} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) && isValidSettings(request.resource.data);
+        allow update: if isOwner(uid) &&
+          isValidSettings(request.resource.data) &&
+          (!('createdAt' in resource.data) || areImmutableFieldsUnchanged(['createdAt']));
+        allow delete: if isOwner(uid);
+      }
+
+      match /classes/{classId} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) && isValidClass(request.resource.data);
+        allow update: if isOwner(uid) &&
+          isValidClass(request.resource.data) &&
+          areImmutableFieldsUnchanged(['createdAt']);
+        allow delete: if isOwner(uid);
+      }
+
+      match /students/{studentId} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) && isValidStudent(request.resource.data);
+        allow update: if isOwner(uid) &&
+          isValidStudent(request.resource.data) &&
+          areImmutableFieldsUnchanged(['createdAt']);
+        allow delete: if isOwner(uid);
+      }
+
+      match /fees/{feeId} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) && isValidFee(request.resource.data);
+        allow update: if isOwner(uid) &&
+          isValidFee(request.resource.data) &&
+          areImmutableFieldsUnchanged(['createdAt', 'studentId']);
+        allow delete: if isOwner(uid);
+      }
+
+      match /fee_payments/{paymentId} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) && isValidFeePayment(request.resource.data);
+        allow update: if isOwner(uid) &&
+          isValidFeePayment(request.resource.data) &&
+          areImmutableFieldsUnchanged(['createdAt', 'feeId', 'studentId', 'receiptNo']);
+        allow delete: if isOwner(uid);
+      }
+
+      match /attendance/{attId} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) && isValidAttendance(request.resource.data);
+        allow update: if isOwner(uid) &&
+          isValidAttendance(request.resource.data) &&
+          areImmutableFieldsUnchanged(['createdAt', 'studentId', 'attendanceDate']);
+        allow delete: if isOwner(uid);
+      }
+
+      match /exams/{examId} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) && isValidExam(request.resource.data);
+        allow update: if isOwner(uid) &&
+          isValidExam(request.resource.data) &&
+          areImmutableFieldsUnchanged(['createdAt']);
+        allow delete: if isOwner(uid);
+      }
+
+      match /results/{resultId} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) && isValidResult(request.resource.data);
+        allow update: if isOwner(uid) &&
+          isValidResult(request.resource.data) &&
+          areImmutableFieldsUnchanged(['createdAt', 'examId', 'studentId']);
+        allow delete: if isOwner(uid);
+      }
+
+      match /notifications/{notifId} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) && isValidNotification(request.resource.data);
+        allow update: if isOwner(uid) &&
+          isValidNotification(request.resource.data) &&
+          areImmutableFieldsUnchanged(['sentAt']);
+        allow delete: if isOwner(uid);
+      }
+    }
+
+    // ===============================================================
+    // Public Collection: Home Page Reviews & Star Rating
+    // ===============================================================
+
+    match /public_reviews/{reviewId} {
+      allow read: if true;
+      allow create: if isValidPublicReview(request.resource.data) &&
+        request.resource.data.helpfulCount == 0 &&
+        request.resource.data.createdAt == request.time;
+      allow update: if isValidPublicReview(request.resource.data) &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['helpfulCount']) &&
+        request.resource.data.helpfulCount is int &&
+        request.resource.data.helpfulCount == resource.data.helpfulCount + 1;
+      allow delete: if false;
+    }
+
+    // Default deny fallback for all other paths
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

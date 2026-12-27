@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#1565c0">
+  <meta name="description" content="SCMS-Bihar — Smart Coaching Management System Bihar. Cloud-synced coaching management web app for student records, auto monthly fees, class-wise fee history, UPI QR receipts, Green/Red attendance register, offline test results, and Hindi/English WhatsApp & SMS alerts. Developed by Jeevan Kr. Gupta (GEC Jamui, BEU Patna).">
+  <meta name="keywords" content="SCMS Bihar, SCMS-Bihar, Smart Coaching Management System Bihar, free coaching management app, coaching fee management app, student attendance register app Hindi, UPI QR fee receipt, offline test result app, coaching software Jamui Bihar, Jeevan Kr Gupta, GEC Jamui, BEU Patna">
+  <meta name="author" content="Jeevan Kr. Gupta">
+  <meta name="robots" content="index, follow">
+  <!-- Paste Google Search Console verification meta tag below when received -->
+  <!-- <meta name="google-site-verification" content="PASTE_YOUR_CODE_HERE" /> -->
+  <link rel="canonical" href="https://scms-bihar.web.app/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="SCMS-Bihar — Smart Coaching Management System - Bihar">
+  <meta property="og:description" content="Manage coaching students, auto monthly fees, class-wise fee history, UPI QR receipts, Green/Red attendance register, offline tests & Hindi/English parent alerts on phone and laptop.">
+  <meta property="og:url" content="https://scms-bihar.web.app/">
+  <meta property="og:site_name" content="SCMS-Bihar">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="SCMS-Bihar — Smart Coaching Management System - Bihar">
+  <meta name="twitter:description" content="Free cloud-synced coaching management app for Bihar coaching centres: fees, attendance, test results, receipts & Hindi/English parent alerts.">
+  <title>SCMS-Bihar | Smart Coaching Management System - Bihar</title>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "SCMS-Bihar",
+    "alternateName": ["Smart Coaching Management System Bihar", "SCMS Bihar"],
+    "url": "https://scms-bihar.web.app/",
+    "applicationCategory": "EducationalApplication",
+    "operatingSystem": "Web, Android, iOS, Windows",
+    "offers": {
+      "@type": "Offer",
+      "price": "0",
+      "priceCurrency": "INR"
+    },
+    "description": "Free cloud-synced Smart Coaching Management System for coaching centres in Bihar and India with private multi-account isolation, auto monthly fees, attendance register, offline test results, and Hindi/English WhatsApp & SMS alerts.",
+    "author": {
+      "@type": "Person",
+      "name": "Jeevan Kr. Gupta",
+      "affiliation": "Government Engineering College Jamui (BEU Patna)"
+    }
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "What is SCMS-Bihar (Smart Coaching Management System)?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "SCMS-Bihar is a free, cloud-synced coaching management web app for coaching centres and tuition teachers in Bihar and across India to manage students, auto monthly fees, fee receipts with UPI QR, daily attendance registers, offline test results, and Hindi/English parent alerts on both phone and laptop."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Is SCMS-Bihar free to use?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Yes. SCMS-Bihar is free for coaching centres and teachers. An optional Support / Donate option is provided for users who voluntarily want to support future development."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "How can I install SCMS-Bihar app on my Android phone or laptop?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Open https://scms-bihar.web.app/ in Chrome or Edge and tap the Install App button (or browser menu -> Add to Home screen / Install app). It runs like a lightweight mobile or desktop app with offline support."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Is my coaching centre data private from other users?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Yes. Every teacher signs up with their own private account protected by Firebase Authentication and strict Cloud Firestore security rules. Each account can only view and edit its own students, fees, attendance, and exam records."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Does SCMS-Bihar support Hindi parent alerts and dual mobile numbers?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Yes. Parent alerts support Hindi (with parent/student names in English), Only Hindi (Shuddh Hindi), Both (Hindi + English), and English across WhatsApp Click-to-Chat and direct 1-click SMS apps, with support for two parent mobile numbers."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Does scanning a UPI QR code automatically mark fees as paid?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "No. Scanning the UPI QR code never marks a fee as paid automatically. After verifying payment receipt, the teacher manually confirms the fee status."
+        }
+      }
+    ]
+  }
+  </script>
+  <link rel="manifest" href="/manifest.json">
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css?v=7">
+  <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+  <script src="/firebase-config.js"></script>
+</head>
+<body>
+
+<div id="toast" class="toast hidden"></div>
+
+<!-- PUBLIC LANDING PAGE + AUTH SCREEN -->
+<div id="authPage" class="public-home">
+  <!-- Sticky Public Navbar -->
+  <header class="pub-nav">
+    <div class="pub-wrap pub-nav-inner">
+      <a class="pub-brand" href="#top">
+        <img src="/icon.svg" alt="SCMS-Bihar Logo" width="30" height="30">
+        <span>SCMS-Bihar</span>
+      </a>
+      <nav class="pub-links">
+        <a href="#features">Features</a>
+        <a href="#reviews">Reviews</a>
+        <a href="#faq">FAQ</a>
+        <a href="/privacy.html">Privacy</a>
+        <button type="button" class="btn btn-green btn-sm install-app-btn" onclick="installScmsApp()">⬇ Install App</button>
+        <a class="btn btn-sm" href="#login" onclick="setAuthMode('login')">Sign In</a>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Hero + Sign In / Sign Up Card -->
+  <section id="top" class="auth-page pub-hero">
+    <div class="auth-card" id="login">
+      <div class="auth-left">
+        <div>
+          <div class="auth-badge">SCMS-BIHAR • 24×7 CLOUD SYNC • FREE</div>
+          <h1>Smart Coaching<br>Management System</h1>
+          <p>Bihar • Free Multi-Institute Coaching Management Platform</p>
+          <ul>
+            <li>• Private Multi-Account Data Isolation</li>
+            <li>• Auto Monthly Fees &amp; Class-Wise History</li>
+            <li>• Automatic UPI QR Code &amp; Printable Receipts</li>
+            <li>• Green P / Red A Attendance + Absent Alerts</li>
+            <li>• Offline Quizzes, Results &amp; Hindi/English Alerts</li>
+            <li>• Dual Parent Numbers (WhatsApp &amp; Direct SMS)</li>
+          </ul>
+          <div class="hero-ctas">
+            <button type="button" class="btn btn-green btn-sm install-app-btn" onclick="installScmsApp()">⬇ Install on Phone / PC</button>
+            <a href="#features" class="btn btn-hero-ghost btn-sm">Explore Features ↓</a>
+          </div>
+        </div>
+        <div style="margin-top:22px;font-size:12px;color:#93c5fd;">
+          Developed by <b>Jeevan Kr. Gupta</b><br>B.Tech CSE (AI &amp; ML) • GEC Jamui (BEU Patna)
+        </div>
+      </div>
+      <div class="auth-right">
+        <div id="configWarning" class="setup-banner hidden">
+          Firebase config abhi add nahi hui hai. Paste <code>firebaseConfig</code> in <code>public/firebase-config.js</code> to connect live database.
+        </div>
+        <h2 style="margin:0 0 4px;font-size:24px;">Welcome to SCMS-Bihar</h2>
+        <div class="muted" style="margin-bottom:16px;">Sign in karein ya apna naya free private coaching account Sign Up karein.</div>
+
+        <div class="auth-tabs">
+          <button id="tabLoginBtn" class="btn btn-sm" onclick="setAuthMode('login')">Sign In</button>
+          <button id="tabSignupBtn" class="btn btn-sm btn-outline" onclick="setAuthMode('signup')">Sign Up</button>
+        </div>
+
+        <form id="loginForm" onsubmit="handleLogin(event)">
+          <div class="field" style="margin-bottom:12px;">
+            <label>Email Address</label>
+            <input id="loginEmail" type="email" required placeholder="teacher@example.com" autocomplete="email">
+          </div>
+          <div class="field" style="margin-bottom:14px;">
+            <label>Password</label>
+            <input id="loginPass" type="password" required placeholder="Enter password" autocomplete="current-password">
+          </div>
+          <button class="btn full-w" type="submit" style="padding:11px;">Sign In to Dashboard</button>
+          <div style="margin-top:10px;text-align:right;">
+            <button type="button" style="background:none;border:0;color:#1565c0;font-weight:700;cursor:pointer;font-size:12px;" onclick="handleForgotPassword()">Forgot Password?</button>
+          </div>
+        </form>
+
+        <form id="signupForm" class="hidden" onsubmit="handleSignup(event)">
+          <div class="form-grid" style="margin-bottom:12px;">
+            <div class="field">
+              <label>Full Name *</label>
+              <input id="suName" required placeholder="Your full name">
+            </div>
+            <div class="field">
+              <label>Centre / Coaching Name *</label>
+              <input id="suCentre" required placeholder="e.g. Apex Maths Classes">
+            </div>
+            <div class="field">
+              <label>Mobile (optional)</label>
+              <input id="suMobile" placeholder="10-digit mobile">
+            </div>
+            <div class="field">
+              <label>Email *</label>
+              <input id="suEmail" type="email" required placeholder="you@gmail.com">
+            </div>
+            <div class="field field-full">
+              <label>Password (min 6 characters) *</label>
+              <input id="suPass" type="password" minlength="6" required placeholder="Create strong password">
+            </div>
+          </div>
+          <button class="btn btn-green full-w" type="submit" style="padding:11px;">Create Private Account</button>
+        </form>
+
+        <div style="display:flex;gap:8px;margin-top:16px;flex-wrap:wrap;">
+          <button class="btn btn-outline btn-sm" style="flex:1;justify-content:center;" onclick="openDevInfo()">
+            Developer Info
+          </button>
+          <button class="btn btn-amber btn-sm" style="flex:1;justify-content:center;" onclick="openDonateModal()">
+            ❤ Support / Donate
+          </button>
+        </div>
+        <div style="text-align:center;margin-top:10px;font-size:12px;color:#475569;">
+          Support Email: <a href="mailto:scmsbihar.support@gmail.com?subject=SCMS-Bihar%20Support" style="color:#1565c0;font-weight:700;text-decoration:none;">scmsbihar.support@gmail.com</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Public Features Section -->
+  <section id="features" class="pub-section pub-wrap">
+    <div class="pub-sec-head">
+      <div class="pub-kicker">ALL-IN-ONE COACHING MANAGEMENT</div>
+      <h2>Everything Your Coaching Centre Needs — Free &amp; Cloud Synced</h2>
+      <p class="muted">Designed specifically for coaching institutes, tuition classes, and teachers across Bihar and India. Access your records anytime from Android phone, tablet, or laptop.</p>
+    </div>
+    <div class="feat-grid">
+      <article class="feat-card">
+        <div class="feat-ico">👥</div>
+        <h3>Student &amp; Class Management</h3>
+        <p>Store student ID, father/mother name, <strong>two parent mobile numbers</strong>, admission date, monthly fee, class batches, and searchable student directory.</p>
+      </article>
+      <article class="feat-card">
+        <div class="feat-ico">₹</div>
+        <h3>Auto Monthly Fees &amp; UPI Receipts</h3>
+        <p>Monthly fees auto-generate every month with custom fee period dates, partial/pending status, <strong>class-wise fee history</strong>, and printable UPI QR receipts.</p>
+      </article>
+      <article class="feat-card">
+        <div class="feat-ico">✓</div>
+        <h3>Green / Red Attendance Register</h3>
+        <p>Mark daily attendance in one click with Green P / Red A buttons, send instant absent alerts, and export 1–31 monthly registers to Excel / OpenOffice Calc.</p>
+      </article>
+      <article class="feat-card">
+        <div class="feat-ico">📝</div>
+        <h3>Offline Quizzes, Tests &amp; Results</h3>
+        <p>Record offline exam marks easily. Percentages and performance categories (Good, Satisfactory, Needs Improvement) calculate automatically.</p>
+      </article>
+      <article class="feat-card">
+        <div class="feat-ico">💬</div>
+        <h3>Hindi &amp; English Parent Alerts</h3>
+        <p>Auto-build fee reminders, test results, and absent notices in <strong>Hindi, Only Hindi, Both, or English</strong>. Open WhatsApp Click-to-Chat or 1-click SMS app.</p>
+      </article>
+      <article class="feat-card">
+        <div class="feat-ico">📊</div>
+        <h3>Daily &amp; Month-Wise Reports</h3>
+        <p>Track Today's Collection, day-by-day monthly collection history, pending dues, CSV exports, and complete JSON data backups in one dashboard.</p>
+      </article>
+    </div>
+  </section>
+
+  <!-- How It Works -->
+  <section id="how-it-works" class="pub-section pub-band">
+    <div class="pub-wrap">
+      <div class="pub-sec-head">
+        <div class="pub-kicker">START IN 2 MINUTES</div>
+        <h2>How SCMS-Bihar Works</h2>
+      </div>
+      <div class="steps-grid">
+        <div class="step-card">
+          <div class="step-num">1</div>
+          <h3>Create Your Free Account</h3>
+          <p>Sign Up with your name, coaching centre name, and email. Your coaching workspace gets strict private isolation automatically.</p>
+        </div>
+        <div class="step-card">
+          <div class="step-num">2</div>
+          <h3>Add Classes &amp; Students</h3>
+          <p>Set your institute name, owner name, optional UPI ID, classes, and students. Monthly fees start tracking automatically.</p>
+        </div>
+        <div class="step-card">
+          <div class="step-num">3</div>
+          <h3>Manage on Phone &amp; Laptop</h3>
+          <p>Install the PWA on your phone and use it on your laptop too — even when the laptop is off, cloud sync keeps everything updated 24×7.</p>
+        </div>
+      </div>
+      <div class="install-banner">
+        <div>
+          <h3 style="margin:0 0 4px;">Install SCMS-Bihar Like a Mobile or Desktop App</h3>
+          <p class="muted" style="margin:0;">Lightweight Progressive Web App (PWA) • No Play Store required • Works offline on slow networks.</p>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="btn btn-green install-app-btn" onclick="installScmsApp()">⬇ Install App Now</button>
+          <a href="#login" class="btn btn-outline" onclick="setAuthMode('signup')">Create Free Account</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Public Reviews & Star Rating Section -->
+  <section id="reviews" class="pub-section pub-wrap">
+    <div class="pub-sec-head">
+      <div class="pub-kicker">USER REVIEWS &amp; FEEDBACK</div>
+      <h2>Ratings &amp; Reviews From SCMS-Bihar Users</h2>
+      <p class="muted">Apna real experience share karein — star rating, review/remark aur helpful voting sabhi visitors ko yahan live dikhega.</p>
+    </div>
+
+    <div class="reviews-layout">
+      <!-- Summary + Write Review Form -->
+      <div class="card review-form-card">
+        <div id="reviewSummaryBox" class="review-summary">
+          <div class="rev-avg-block">
+            <div id="revAvgScore" class="rev-avg-num">0.0</div>
+            <div id="revAvgStars" class="rev-stars-display" aria-label="Average rating">☆☆☆☆☆</div>
+            <div id="revTotalCount" class="muted">0 reviews yet</div>
+          </div>
+          <div id="revDistBars" class="rev-dist"></div>
+        </div>
+
+        <hr class="rev-sep">
+        <h3 style="margin:0 0 6px;font-size:16.5px;">Write a Review / Feedback</h3>
+        <p class="muted" style="margin:0 0 12px;">Login ki zaroorat nahi — apna rating aur remark seedha yahan submit karein.</p>
+
+        <form id="publicReviewForm" onsubmit="submitPublicReview(event)">
+          <div class="field" style="margin-bottom:10px;">
+            <label>Your Rating *</label>
+            <div id="starPicker" class="star-picker" role="radiogroup" aria-label="Choose rating 1 to 5 stars">
+              <button type="button" class="star-btn active" data-val="1" onclick="setReviewRating(1)" aria-label="1 star">★</button>
+              <button type="button" class="star-btn active" data-val="2" onclick="setReviewRating(2)" aria-label="2 stars">★</button>
+              <button type="button" class="star-btn active" data-val="3" onclick="setReviewRating(3)" aria-label="3 stars">★</button>
+              <button type="button" class="star-btn active" data-val="4" onclick="setReviewRating(4)" aria-label="4 stars">★</button>
+              <button type="button" class="star-btn active" data-val="5" onclick="setReviewRating(5)" aria-label="5 stars">★</button>
+              <span id="starPickerLabel" class="star-label">5 / 5 Excellent</span>
+            </div>
+            <input id="revRatingVal" type="hidden" value="5">
+          </div>
+          <div class="field" style="margin-bottom:10px;">
+            <label>Your Name *</label>
+            <input id="revName" required minlength="2" maxlength="60" placeholder="e.g. Aryan Kumar">
+          </div>
+          <div class="field" style="margin-bottom:10px;">
+            <label>Role / City (optional)</label>
+            <input id="revRole" maxlength="60" placeholder="e.g. Coaching Teacher, Jamui">
+          </div>
+          <div class="field" style="margin-bottom:12px;">
+            <label>Review / Remark *</label>
+            <textarea id="revComment" rows="3" required minlength="5" maxlength="600" placeholder="Aapko SCMS-Bihar kaisa laga? Kya achha laga ya kya improve karna chahiye?"></textarea>
+          </div>
+          <button id="revSubmitBtn" class="btn btn-green full-w" type="submit" style="padding:10px;">Post Review</button>
+        </form>
+      </div>
+
+      <!-- Live Reviews List -->
+      <div class="review-list-col">
+        <div class="rev-list-head">
+          <strong id="revListHeading">All Reviews</strong>
+          <select id="revSortSelect" onchange="renderPublicReviews()" aria-label="Sort reviews">
+            <option value="newest">Newest First</option>
+            <option value="highest">Highest Rated</option>
+            <option value="helpful">Most Helpful</option>
+          </select>
+        </div>
+        <div id="publicReviewsList" class="reviews-list">
+          <div class="card muted" style="text-align:center;padding:24px;">Loading live reviews...</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FAQ Section -->
+  <section id="faq" class="pub-section pub-wrap">
+    <div class="pub-sec-head">
+      <div class="pub-kicker">FREQUENTLY ASKED QUESTIONS</div>
+      <h2>Common Questions About SCMS-Bihar</h2>
+    </div>
+    <div class="faq-list">
+      <details class="faq-item" open>
+        <summary>What is SCMS-Bihar (Smart Coaching Management System)?</summary>
+        <p>SCMS-Bihar ek free, cloud-synced coaching management web application hai jo Bihar aur India ke coaching centres aur tuition teachers ke liye banaya gaya hai. Isme students, monthly fees, UPI QR receipts, daily attendance register, offline test results, aur Hindi/English WhatsApp &amp; SMS parent alerts ek hi jagah manage hote hain.</p>
+      </details>
+      <details class="faq-item">
+        <summary>Is SCMS-Bihar really free to use?</summary>
+        <p>Haan, sabhi core features (students, fees, receipts, attendance, test results, reports, parent alerts) bilkul free hain. Jo users development ko voluntarily support karna chahein, unke liye optional <strong>Support / Donate</strong> option diya gaya hai.</p>
+      </details>
+      <details class="faq-item">
+        <summary>How do I install SCMS-Bihar on my Android phone, iPhone, or laptop?</summary>
+        <p>Upar ya neeche diye gaye <strong>Install App</strong> button par click karein. Android Chrome mein <em>Install app / Add to Home screen</em> select karein, iPhone Safari mein <em>Share → Add to Home Screen</em> karein, aur Windows laptop par Chrome/Edge ke address bar mein Install icon dabayein.</p>
+      </details>
+      <details class="faq-item">
+        <summary>If multiple coaching teachers sign up, is everyone's data separate and private?</summary>
+        <p>Bilkul. Har account ka apna alag private database path (<code>users/{uid}</code>) Firebase security rules se protected hai. Ek coaching centre ka data dusre coaching centre ko kabhi nahi dikhta.</p>
+      </details>
+      <details class="faq-item">
+        <summary>Will my coaching name and owner name appear on receipts and parent alerts?</summary>
+        <p>Haan! Sign Up karte waqt ya Settings mein jo aap apna Coaching Name aur Owner/Teacher Name daalenge, wahi aapki fee receipts aur parent alerts mein automatically aayega.</p>
+      </details>
+      <details class="faq-item">
+        <summary>Can I send alerts in Hindi for village parents?</summary>
+        <p>Haan. Parent Alerts mein 4 language modes available hain: <strong>Hindi (Parent/Student Name in English)</strong>, <strong>Only Hindi (Shuddh Hindi)</strong>, <strong>Both (Hindi + English)</strong>, aur <strong>English</strong>. WhatsApp aur 1-click SMS dono ka support hai — message pehle aap review karte hain, phir send karte hain.</p>
+      </details>
+      <details class="faq-item">
+        <summary>Does scanning a UPI QR code automatically mark a fee as paid?</summary>
+        <p>Nahi. Security aur accuracy ke liye, QR code scan hone se fee kabhi automatically paid nahi hoti. Payment receive hone ke baad teacher manually fee status confirm karte hain.</p>
+      </details>
+      <details class="faq-item">
+        <summary>How can I contact support or report an issue?</summary>
+        <p>Aap kisi bhi help, suggestion, ya data request ke liye seedha email kar sakte hain: <a href="mailto:scmsbihar.support@gmail.com?subject=SCMS-Bihar%20Support"><strong>scmsbihar.support@gmail.com</strong></a>. Developer info aur social links neeche footer mein available hain.</p>
+      </details>
+    </div>
+  </section>
+
+  <!-- Public Footer -->
+  <footer class="pub-footer">
+    <div class="pub-wrap pub-footer-inner">
+      <div>
+        <strong>SCMS-Bihar — Smart Coaching Management System - Bihar</strong><br>
+        <span class="muted">Developed by Jeevan Kr. Gupta • B.Tech CSE (AI &amp; ML), Batch 2025–2029, GEC Jamui (BEU Patna)</span><br>
+        <span class="muted">Support: <a href="mailto:scmsbihar.support@gmail.com?subject=SCMS-Bihar%20Support">scmsbihar.support@gmail.com</a></span>
+      </div>
+      <div class="pub-footer-right">
+        <div class="pub-footer-links">
+          <a href="#features">Features</a>
+          <a href="#reviews">Reviews</a>
+          <a href="#faq">FAQ</a>
+          <a href="/privacy.html">Privacy Policy</a>
+          <a href="javascript:void(0)" onclick="openDevInfo()">Developer Info</a>
+          <a href="javascript:void(0)" onclick="openDonateModal()">Support / Donate</a>
+        </div>
+        <div class="pub-social-mini">
+          <a href="https://www.linkedin.com/in/jeevan-kumar76?utm_source=share_via&utm_content=profile&utm_medium=member_android" target="_blank" rel="noopener noreferrer">LinkedIn</a>
+          <a href="https://www.instagram.com/jeevan_kr_gupta?dmpr=aXJkbzF6cmE0dDM5" target="_blank" rel="noopener noreferrer">Instagram</a>
+          <a href="https://www.facebook.com/share/1AK5b5sg31/" target="_blank" rel="noopener noreferrer">Facebook</a>
+        </div>
+      </div>
+    </div>
+  </footer>
+</div>
+
+<!-- MAIN APP SHELL -->
+<div id="appShell" class="app-shell hidden">
+  <aside class="sidebar">
+    <div class="brand">
+      <h2 id="sideBrand">SCMS-Bihar</h2>
+      <small id="sideSub">Smart Coaching System</small>
+    </div>
+    <nav class="nav-list">
+      <button class="nav-btn active" data-tab="dashboard" onclick="navigate('dashboard')">Dashboard</button>
+      <button class="nav-btn" data-tab="students" onclick="navigate('students')">Students</button>
+      <button class="nav-btn" data-tab="classes" onclick="navigate('classes')">Classes</button>
+      <button class="nav-btn" data-tab="fees" onclick="navigate('fees')">Monthly Fees</button>
+      <button class="nav-btn" data-tab="attendance" onclick="navigate('attendance')">Attendance</button>
+      <button class="nav-btn" data-tab="exams" onclick="navigate('exams')">Quizzes &amp; Tests</button>
+      <button class="nav-btn" data-tab="alerts" onclick="navigate('alerts')">Parent Alerts</button>
+      <button class="nav-btn" data-tab="reports" onclick="navigate('reports')">Reports</button>
+      <button class="nav-btn" data-tab="settings" onclick="navigate('settings')">Settings &amp; Backup</button>
+    </nav>
+    <div class="sidebar-foot">
+      <button class="dev-side-btn" onclick="openDevInfo()">Developer Info</button>
+      <button class="donate-side-btn" onclick="openDonateModal()">❤ Support / Donate</button>
+      <button class="logout-side-btn" onclick="handleLogout()">Logout</button>
+    </div>
+  </aside>
+
+  <div class="main-area">
+    <header class="topbar">
+      <h1 id="pageTitle">Dashboard Overview</h1>
+      <div class="topbar-right">
+        <span id="netBadge" class="pill online">Online Sync</span>
+        <span id="userPill" class="pill">User</span>
+        <button class="btn btn-outline btn-sm no-print" onclick="openDevInfo()">Dev Info</button>
+      </div>
+    </header>
+
+    <main id="content" class="content"></main>
+  </div>
+
+  <nav class="bottom-nav">
+    <button data-tab="dashboard" class="active" onclick="navigate('dashboard')"><span>⌂</span>Home</button>
+    <button data-tab="students" onclick="navigate('students')"><span>☺</span>Students</button>
+    <button data-tab="fees" onclick="navigate('fees')"><span>₹</span>Fees</button>
+    <button data-tab="attendance" onclick="navigate('attendance')"><span>✓</span>Attend</button>
+    <button data-tab="more" onclick="openMoreMenu()"><span>☰</span>More</button>
+  </nav>
+</div>
+
+<!-- MODAL -->
+<div id="modalBg" class="modal-bg hidden" onclick="if(event.target===this)closeModal()">
+  <div id="modalBox" class="modal"></div>
+</div>
+
+<script type="module" src="/app.js?v=7"></script>
+</body>
+</html>

@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#1565c0">
+  <meta name="description" content="Privacy Policy for SCMS-Bihar (Smart Coaching Management System - Bihar). Learn how coaching data, student records, account isolation, and parent alerts are handled securely.">
+  <meta name="robots" content="index, follow">
+  <link rel="canonical" href="https://scms-bihar.web.app/privacy.html">
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css?v=7">
+  <title>Privacy Policy | SCMS-Bihar — Smart Coaching Management System</title>
+</head>
+<body class="public-body">
+
+<header class="pub-nav">
+  <div class="pub-wrap pub-nav-inner">
+    <a class="pub-brand" href="/">
+      <img src="/icon.svg" alt="SCMS-Bihar" width="30" height="30">
+      <span>SCMS-Bihar</span>
+    </a>
+    <nav class="pub-links">
+      <a href="/#features">Features</a>
+      <a href="/#faq">FAQ</a>
+      <a href="/privacy.html" class="active-link">Privacy</a>
+      <a class="btn btn-sm" href="/#login">Sign In</a>
+    </nav>
+  </div>
+</header>
+
+<main class="pub-wrap pub-section">
+  <div class="card privacy-card">
+    <div class="pub-kicker">LEGAL &amp; TRANSPARENCY</div>
+    <h1 style="margin:6px 0 8px;font-size:28px;">Privacy Policy — SCMS-Bihar</h1>
+    <p class="muted" style="margin:0 0 18px;">Last updated: December 27, 2026 • Applies to <strong>https://scms-bihar.web.app/</strong></p>
+
+    <h2>1. About SCMS-Bihar</h2>
+    <p>
+      <strong>SCMS-Bihar (Smart Coaching Management System - Bihar)</strong> is a cloud-synced coaching management web application developed by
+      <strong>Jeevan Kr. Gupta</strong> (B.Tech CSE – AI &amp; ML, Batch 2025–2029, Government Engineering College Jamui, BEU Patna)
+      to help coaching centres and tuition teachers manage students, monthly fees, attendance registers, offline test results, and parent alerts.
+    </p>
+
+    <h2>2. Data We Store</h2>
+    <p>When you create an account and use SCMS-Bihar, the following information is saved in your private cloud workspace:</p>
+    <ul>
+      <li><strong>Account Information:</strong> Your name, coaching/institute name, email address, and optional mobile number (managed via Google Firebase Authentication).</li>
+      <li><strong>Coaching Records Entered by You:</strong> Class/batch names, student details (student name, parent name, parent mobile numbers, class, address, admission date, monthly fee), fee records, payment history, daily attendance, offline quiz/exam marks, and notification log history.</li>
+      <li><strong>Institute Settings:</strong> Coaching address, phone, receipt footer, optional UPI ID for displaying payment QR codes, and performance grading thresholds.</li>
+    </ul>
+
+    <h2>3. Strict Private Account Isolation</h2>
+    <p>
+      Every coaching account is strictly isolated under its own unique user ID (<code>users/{uid}</code>) using Firebase Cloud Firestore security rules.
+      <strong>One coaching centre cannot view, edit, or access another coaching centre's data.</strong>
+      SCMS-Bihar does not sell, rent, or publicly display your student or fee records.
+    </p>
+
+    <h2>4. Offline Caching &amp; Sync</h2>
+    <p>
+      To work smoothly on slow mobile networks, SCMS-Bihar uses browser service worker caching and Firestore local persistence so you can continue working when offline.
+      Changes sync automatically when your internet connection returns.
+    </p>
+
+    <h2>5. Parent Notifications (WhatsApp &amp; SMS)</h2>
+    <p>
+      SCMS-Bihar prepares pre-filled Hindi/English reminder messages using <strong>WhatsApp Click-to-Chat</strong> and direct <strong>SMS links</strong> (<code>sms:</code>).
+      Messages are <strong>never sent silently in the background</strong> — your own WhatsApp or SMS app opens so the teacher can review and send manually.
+      We respect parent consent flags stored in student records.
+    </p>
+
+    <h2>6. Payments, UPI QR &amp; Voluntary Support</h2>
+    <p>
+      Coaching centres can enter their own UPI ID to display a QR code on fee receipts. Scanning a QR code alone never marks any fee as paid — payment confirmation is always done manually by the teacher.
+      SCMS-Bihar also displays an optional <strong>Support / Donate</strong> section (UPI ID: <code>scmsbihar@ybl</code>) for users who voluntarily wish to support development; donating is completely optional and all core features remain free.
+    </p>
+
+    <h2>7. Third-Party Services</h2>
+    <ul>
+      <li><strong>Google Firebase (Authentication, Cloud Firestore &amp; Hosting):</strong> Used for secure login, database storage, and website hosting.</li>
+      <li><strong>QRCode.js (via jsDelivr CDN):</strong> Used client-side inside your browser to generate UPI QR images locally without uploading payment data.</li>
+    </ul>
+
+    <h2>8. Your Data Control, Export &amp; Deletion</h2>
+    <p>
+      You stay the owner of your coaching data. You can export your student directory, fee ledgers, attendance registers, and full JSON backup anytime from <strong>Settings &amp; Backup</strong> inside the app.
+      To request permanent deletion of your account and all stored records, email us from your registered email address at:
+      <a href="mailto:scmsbihar.support@gmail.com?subject=SCMS-Bihar%20Data%20Deletion%20Request"><strong>scmsbihar.support@gmail.com</strong></a>.
+    </p>
+
+    <h2>9. Children's Privacy</h2>
+    <p>
+      SCMS-Bihar is designed to be operated by <strong>teachers, coaching directors, and administrators</strong> — not directly by children under 13.
+      Teachers are responsible for collecting parent contact details responsibly and respecting parent communication consent.
+    </p>
+
+    <h2>10. Contact &amp; Support</h2>
+    <p>
+      For privacy questions, support, or feedback, contact:<br>
+      <strong>Support Email:</strong> <a href="mailto:scmsbihar.support@gmail.com?subject=SCMS-Bihar%20Privacy%20Query">scmsbihar.support@gmail.com</a><br>
+      <strong>Developer:</strong> Jeevan Kr. Gupta — GEC Jamui (BEU Patna)
+    </p>
+
+    <div style="margin-top:22px;display:flex;gap:10px;flex-wrap:wrap;">
+      <a class="btn btn-sm" href="/#login">← Back to SCMS-Bihar</a>
+      <a class="btn btn-outline btn-sm" href="/#faq">View FAQ</a>
+    </div>
+  </div>
+</main>
+
+<footer class="pub-footer">
+  <div class="pub-wrap pub-footer-inner">
+    <div>
+      <strong>SCMS-Bihar</strong> — Smart Coaching Management System - Bihar<br>
+      <span class="muted">Developed by Jeevan Kr. Gupta • B.Tech CSE (AI &amp; ML), Batch 2025–2029, GEC Jamui (BEU Patna)</span>
+    </div>
+    <div class="pub-footer-links">
+      <a href="/">Home</a>
+      <a href="/#features">Features</a>
+      <a href="/#faq">FAQ</a>
+      <a href="/privacy.html">Privacy Policy</a>
+      <a href="mailto:scmsbihar.support@gmail.com?subject=SCMS-Bihar%20Support">Support</a>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>
