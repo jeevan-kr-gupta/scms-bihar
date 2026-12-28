@@ -190,6 +190,37 @@ function fmtDateShort(iso) {
   const [y, m, d] = iso.split('-').map(Number);
   return String(d).padStart(2, '0') + ' ' + (months[m - 1] || '') + ' ' + y;
 }
+function fmtDayMonthShort(iso) {
+  if (!iso || iso.length < 10) return iso || '-';
+  const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const [, m, d] = iso.split('-').map(Number);
+  return String(d).padStart(2, '0') + ' ' + (months[m - 1] || '');
+}
+function cycleDateForYm(ym, anchorDay) {
+  const safeDay = Math.min(Math.max(1, Number(anchorDay) || 1), daysInYm(ym));
+  return `${ym}-${String(safeDay).padStart(2, '0')}`;
+}
+function getAdmissionParts(admissionDate, fallbackYm) {
+  const raw = String(admissionDate || '').trim();
+  const mFull = raw.match(/^(\d{4}-\d{2})-(\d{2})$/);
+  if (mFull) {
+    const ym = mFull[1];
+    const day = Math.min(31, Math.max(1, Number(mFull[2]) || 1));
+    return { ym, day };
+  }
+  const mYm = raw.match(/^(\d{4}-\d{2})$/);
+  if (mYm) {
+    return { ym: mYm[1], day: 1 };
+  }
+  return { ym: fallbackYm, day: 1 };
+}
+function previewCycleText(admDate) {
+  if (!admDate || !/^\d{4}-\d{2}-\d{2}$/.test(admDate)) return 'Billing cycle admission date se start hoga.';
+  const { ym, day } = getAdmissionParts(admDate, currentYm());
+  const pStart = cycleDateForYm(ym, day);
+  const pEnd = cycleDateForYm(addMonthsYm(ym, 1), day);
+  return `First fee cycle: ${fmtDateShort(pStart)} to ${fmtDateShort(pEnd)} (har mahine ${day} tarikh ko)`;
+}
 function calcDuration(startIso, endIso) {
   if (!startIso || !endIso) return '-';
   const s = new Date(startIso + 'T00:00:00');
@@ -403,26 +434,59 @@ async function runAutoMonthlyFees() {
   if (!STATE.user || autoFeeBusy || !STATE.students.length) return;
   autoFeeBusy = true;
   try {
+    const today = todayIso();
     const upTo = currentYm();
-    const dueDay = Math.min(28, Math.max(1, Number(STATE.settings.feeDueDay || 10)));
-    const existingKeys = new Set(STATE.fees.map((f) => `${f.studentId}__${f.feeMonth}`));
+    const feeByKey = new Map();
+    STATE.fees.forEach((f) => {
+      if (f.studentId && f.feeMonth) {
+        feeByKey.set(`${f.studentId}__${f.feeMonth}`, f);
+      }
+    });
     const batch = writeBatch(db);
-    let count = 0;
+    let created = 0;
+    let adjusted = 0;
+    const isAutoUntouched = (f) =>
+      f &&
+      f.status === 'PENDING' &&
+      Number(f.amountPaid || 0) === 0 &&
+      (f.remarks === 'Auto-added monthly fee' || f.remarks === 'Auto-generated monthly fee');
 
     for (const s of STATE.students) {
       if (s.active === false) continue;
-      let startYm = (s.admissionDate && s.admissionDate.length >= 7) ? s.admissionDate.slice(0, 7) : upTo;
+      const { ym: rawStartYm, day: admDay } = getAdmissionParts(s.admissionDate, upTo);
       const minYm = addMonthsYm(upTo, -23);
-      if (startYm < minYm) startYm = minYm;
-      if (startYm > upTo) continue;
+      const startYm = rawStartYm < minYm ? minYm : rawStartYm;
+      if (startYm > upTo) {
+        // Future admission: remove any prematurely auto-created untouched pending fees
+        STATE.fees.forEach((f) => {
+          if (f.studentId === s.id && isAutoUntouched(f) && /^\d{4}-\d{2}$/.test(f.feeMonth || '') && (created + adjusted) < 400) {
+            batch.delete(userDoc('fees', f.id));
+            adjusted++;
+          }
+        });
+        continue;
+      }
 
       let cur = startYm;
       const feeAmt = Math.max(0, Number(s.monthlyFee || 0));
-      while (cur <= upTo && count < 400) {
-        const feeId = `${s.id}__${cur}`;
-        if (!existingKeys.has(feeId)) {
-          const safeDay = Math.min(dueDay, daysInYm(cur));
-          batch.set(userDoc('fees', feeId), {
+      while (cur <= upTo && (created + adjusted) < 400) {
+        const pStart = cycleDateForYm(cur, admDay);
+        const pEnd = cycleDateForYm(addMonthsYm(cur, 1), admDay);
+        const key = `${s.id}__${cur}`;
+        const existing = feeByKey.get(key);
+
+        if (pStart > today) {
+          // Cycle hasn't started yet under custom admission day
+          if (isAutoUntouched(existing)) {
+            batch.delete(userDoc('fees', existing.id));
+            adjusted++;
+          }
+          cur = addMonthsYm(cur, 1);
+          continue;
+        }
+
+        if (!existing) {
+          batch.set(userDoc('fees', key), {
             studentId: s.id,
             studentCode: s.studentCode || '',
             studentName: s.name || '',
@@ -431,24 +495,39 @@ async function runAutoMonthlyFees() {
             mobile2: dispPhone(s.mobile2 || ''),
             className: s.className || '',
             feeMonth: cur,
-            periodStart: `${cur}-01`,
-            periodEnd: `${addMonthsYm(cur, 1)}-01`,
+            periodStart: pStart,
+            periodEnd: pEnd,
             amountDue: feeAmt,
             amountPaid: 0,
             status: feeAmt === 0 ? 'PAID' : 'PENDING',
-            dueDate: `${cur}-${String(safeDay).padStart(2, '0')}`,
+            dueDate: pStart,
             remarks: 'Auto-added monthly fee',
             createdAt: new Date().toISOString()
           });
-          existingKeys.add(feeId);
-          count++;
+          feeByKey.set(key, { id: key, studentId: s.id, feeMonth: cur, periodStart: pStart, periodEnd: pEnd });
+          created++;
+        } else if (isAutoUntouched(existing) && (existing.periodStart !== pStart || existing.periodEnd !== pEnd || existing.dueDate !== pStart)) {
+          // Safely realign untouched pending auto-fee to student's custom admission day
+          batch.update(userDoc('fees', existing.id), {
+            periodStart: pStart,
+            periodEnd: pEnd,
+            dueDate: pStart,
+            updatedAt: new Date().toISOString()
+          });
+          adjusted++;
         }
         cur = addMonthsYm(cur, 1);
       }
     }
-    if (count > 0) {
+    if (created > 0 || adjusted > 0) {
       await batch.commit();
-      toast(`${count} auto monthly fee record(s) added!`);
+      if (created > 0 && adjusted > 0) {
+        toast(`${created} fee added, ${adjusted} cycle date updated!`);
+      } else if (created > 0) {
+        toast(`${created} auto monthly fee record(s) added!`);
+      } else {
+        toast(`${adjusted} pending fee cycle(s) aligned to admission date!`);
+      }
     }
   } catch (err) {
     console.warn('Auto fee check skipped:', err);
@@ -653,7 +732,7 @@ function renderStudents() {
         <tbody>
         ${list.length ? list.map((s) => {
           const pend = STATE.fees.filter((f) => f.studentId === s.id && f.status !== 'PAID').reduce((sum, f) => sum + Math.max(0, f.amountDue - f.amountPaid), 0);
-          return `<tr><td><b>${esc(s.studentCode)}</b></td><td>${esc(s.name)}</td><td>${esc(s.parentName)}</td>
+          return `<tr><td><b>${esc(s.studentCode)}</b></td><td>${esc(s.name)}<br><span class="muted">Adm: ${esc(fmtDateShort(s.admissionDate))}</span></td><td>${esc(s.parentName)}</td>
             <td>${esc(dispPhone(s.mobile))}</td><td>${esc(s.className)}</td><td>${money(s.monthlyFee)}</td>
             <td style="font-weight:700;color:${pend > 0 ? '#dc2626' : '#16a34a'}">${money(pend)}</td>
             <td style="white-space:nowrap">
@@ -668,7 +747,7 @@ function renderStudents() {
           const pend = STATE.fees.filter((f) => f.studentId === s.id && f.status !== 'PAID').reduce((sum, f) => sum + Math.max(0, f.amountDue - f.amountPaid), 0);
           return `<div class="m-card">
             <div class="m-card-top"><div><b>${esc(s.name)}</b> <span class="badge b-blue">${esc(s.studentCode)}</span></div><b style="font-size:12.5px;color:${pend > 0 ? '#dc2626' : '#16a34a'}">${money(pend)}</b></div>
-            <div class="m-card-meta">${esc(s.className)} • Parent: ${esc(s.parentName)}<br>Mobile: ${esc(dispPhone(s.mobile))} • Fee: ${money(s.monthlyFee)}/mo</div>
+            <div class="m-card-meta">${esc(s.className)} • Parent: ${esc(s.parentName)}<br>Adm: <b>${esc(fmtDateShort(s.admissionDate))}</b> • Fee: ${money(s.monthlyFee)}/mo<br>Mobile: ${esc(dispPhone(s.mobile))}</div>
             <div class="m-card-actions">
               <button class="btn btn-sm" onclick="openStudentView('${esc(s.id)}')">View</button>
               <button class="btn btn-outline btn-sm" onclick="openStudentModal('${esc(s.id)}')">Edit</button>
@@ -708,7 +787,7 @@ window.openStudentModal = (id) => {
         <div class="field"><label>Class *</label><select id="stClass" onchange="if(!'${s ? 1 : ''}'){const c=STATE.classes.find(x=>x.id===this.value);if(c)document.getElementById('stFee').value=c.defaultMonthlyFee;}">
           ${STATE.classes.map((c) => `<option value="${esc(c.id)}" ${s && s.classId === c.id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}
         </select></div>
-        <div class="field"><label>Admission Date *</label><input id="stAdm" type="date" required value="${esc(s ? s.admissionDate : todayIso())}"></div>
+        <div class="field"><label>Admission Date (Billing Start Date) *</label><input id="stAdm" type="date" required value="${esc(s ? s.admissionDate : todayIso())}" oninput="const el=document.getElementById('stAdmHint');if(el)el.textContent=previewCycleHint(this.value)"><small id="stAdmHint" class="muted" style="color:#1565c0;font-weight:600;display:block;margin-top:3px;">${esc(previewCycleText(s ? s.admissionDate : todayIso()))}</small></div>
         <div class="field"><label>Monthly Fee (Rs.) *</label><input id="stFee" type="number" min="0" step="0.01" required value="${s ? s.monthlyFee : (STATE.classes[0]?.defaultMonthlyFee || 0)}"></div>
         <div class="field"><label>Parent Alerts Consent</label><select id="stConsent"><option value="true" ${!s || s.parentConsent !== false ? 'selected' : ''}>YES (Allowed)</option><option value="false" ${s && s.parentConsent === false ? 'selected' : ''}>NO (Opted Out)</option></select></div>
         <div class="field field-full"><label>Address</label><input id="stAddr" value="${esc(s ? s.address || '' : '')}"></div>
@@ -745,12 +824,13 @@ window.saveStudent = async (e, id) => {
   try {
     if (id) {
       await updateDoc(userDoc('students', id), data);
-      toast('Student updated!');
+      toast('Student updated! Fee cycle admission date se sync ho raha hai.');
     } else {
       data.createdAt = new Date().toISOString();
       await addDoc(userCol('students'), data);
-      toast('Student saved & monthly fee auto-scheduled!');
+      toast('Student saved & monthly fee auto-scheduled from admission date!');
     }
+    scheduleAutoFeeCheck();
     closeModal();
   } catch (err) { toast(err.message); }
 };
@@ -773,8 +853,9 @@ window.deleteStudent = async (id) => {
 window.openStudentView = (id) => {
   const s = STATE.students.find((x) => x.id === id);
   if (!s) return;
-  const fees = STATE.fees.filter((f) => f.studentId === id).sort((a, b) => String(b.feeMonth).localeCompare(String(a.feeMonth)));
-  const pend = fees.filter((f) => f.status !== 'PAID').reduce((sum, f) => sum + Math.max(0, f.amountDue - f.amountPaid), 0);
+  const fees = STATE.fees.filter((f) => f.studentId === id).sort((a, b) => String(b.periodStart || b.feeMonth).localeCompare(String(a.periodStart || a.feeMonth)));
+  const pendList = fees.filter((f) => f.status !== 'PAID' && (f.amountDue - f.amountPaid) > 0);
+  const pend = pendList.reduce((sum, f) => sum + Math.max(0, f.amountDue - f.amountPaid), 0);
   const att = STATE.attendance.filter((a) => a.studentId === id);
   const pDays = att.filter((a) => a.status === 'PRESENT').length;
   const aDays = att.filter((a) => a.status === 'ABSENT').length;
@@ -784,9 +865,11 @@ window.openStudentView = (id) => {
     <div class="muted" style="line-height:1.8;margin-bottom:10px;">
       <b>Parent:</b> ${esc(s.parentName)} &nbsp;|&nbsp; <b>Mobile 1:</b> ${esc(dispPhone(s.mobile))}${s.mobile2 ? ` &nbsp;|&nbsp; <b>Mobile 2:</b> ${esc(dispPhone(s.mobile2))}` : ''}<br>
       <b>Class:</b> ${esc(s.className)} &nbsp;|&nbsp; <b>Monthly Fee:</b> ${money(s.monthlyFee)}<br>
-      <b>Admission:</b> ${esc(s.admissionDate)} &nbsp;|&nbsp; <b>Address:</b> ${esc(s.address || '-')}<br>
-      <b>Total Pending (All Months):</b> <b style="color:${pend > 0 ? '#dc2626' : '#16a34a'}">${money(pend)}</b> &nbsp;|&nbsp;
+      <b>Admission / Billing Date:</b> ${esc(fmtDateShort(s.admissionDate))} (${esc(previewCycleText(s.admissionDate))})<br>
+      <b>Address:</b> ${esc(s.address || '-')}<br>
+      <b>Total Pending (All Cycles):</b> <b style="color:${pend > 0 ? '#dc2626' : '#16a34a'}">${money(pend)}</b> &nbsp;|&nbsp;
       <b>Attendance:</b> ${pDays} P / ${aDays} A
+      ${pendList.length ? `<br><b>Pending Periods:</b> <span style="color:#dc2626">${pendList.map((f) => `${esc(feePeriodText(f))} (${money(Math.max(0, f.amountDue - f.amountPaid))})`).join(' • ')}</span>` : ''}
     </div>
     <div class="row" style="margin-bottom:10px;">
       <a class="btn btn-green btn-sm" href="tel:${esc(dispPhone(s.mobile))}">Call 1</a>
@@ -866,7 +949,7 @@ function renderFees() {
     if (STATE.feeFilterStatus !== 'ALL' && f.status !== STATE.feeFilterStatus) return false;
     if (q && !`${f.studentCode} ${f.studentName} ${f.className} ${f.mobile}`.toLowerCase().includes(q)) return false;
     return true;
-  }).sort((a, b) => String(b.feeMonth).localeCompare(String(a.feeMonth)));
+  }).sort((a, b) => String(b.periodStart || b.feeMonth).localeCompare(String(a.periodStart || a.feeMonth)));
 
   return `
     <div class="subtabs">
@@ -888,7 +971,7 @@ function renderFees() {
         <button class="btn btn-outline btn-sm" onclick="runAutoMonthlyFees()">Sync Monthly Fees</button>
         <button class="btn btn-outline btn-sm" onclick="exportFeesCsv()">Export Excel/Calc (CSV)</button>
       </div>
-      <div class="muted">Auto-Fee Carry Forward ON: Har naye mahine ki monthly fee apne-aap add ho jaati hai.</div>
+      <div class="muted">Custom Admission Date Billing ON: Har student ki monthly fee uski exact <b>Admission Date</b> ke hisaab se (e.g. 12 tarikh → 12 Oct se 12 Nov, 12 Nov se 12 Dec) apne-aap add hoti hai.</div>
     </div>
     <div class="card">
       <div class="desktop-only"><div class="tbl-wrap"><table>
@@ -1632,15 +1715,19 @@ function renderClassFeeHistoryBlock() {
       const bal = Math.max(0, due - paid);
       sPaid += paid;
       sPend += bal;
+      const fullPeriod = feePeriodText(f);
+      const compactRange = (f.periodStart && f.periodEnd)
+        ? `${fmtDayMonthShort(f.periodStart)}–${fmtDayMonthShort(f.periodEnd)}`
+        : fullPeriod;
       if (f.status === 'PAID') {
-        csvCells.push(`PAID ${paid}`);
-        return `<td style="color:#16a34a;font-weight:700;white-space:nowrap">Paid ₹${paid}</td>`;
+        csvCells.push(`PAID ${paid} (${fullPeriod})`);
+        return `<td title="${esc(fullPeriod)}" style="color:#16a34a;font-weight:700;white-space:nowrap">Paid ₹${paid}<br><span class="muted" style="font-weight:500;font-size:10.5px">${esc(compactRange)}</span></td>`;
       } else if (f.status === 'PARTIAL') {
-        csvCells.push(`PART ${paid}/${due}`);
-        return `<td style="color:#d97706;font-weight:700;white-space:nowrap">₹${paid}/${due}</td>`;
+        csvCells.push(`PART ${paid}/${due} (${fullPeriod})`);
+        return `<td title="${esc(fullPeriod)}" style="color:#d97706;font-weight:700;white-space:nowrap">₹${paid}/${due}<br><span class="muted" style="font-weight:500;font-size:10.5px">${esc(compactRange)}</span></td>`;
       } else {
-        csvCells.push(`DUE ${bal}`);
-        return `<td style="color:#dc2626;font-weight:700;white-space:nowrap">Due ₹${bal}</td>`;
+        csvCells.push(`DUE ${bal} (${fullPeriod})`);
+        return `<td title="${esc(fullPeriod)}" style="color:#dc2626;font-weight:700;white-space:nowrap">Due ₹${bal}<br><span class="muted" style="font-weight:500;font-size:10.5px">${esc(compactRange)}</span></td>`;
       }
     }).join('');
     grandPaid += sPaid;
@@ -1917,6 +2004,8 @@ window.openDonateModal = () => {
     </div>
   </div>`);
 };
+
+window.previewCycleHint = (d) => previewCycleText(d);
 
 // ---------- Modal Helpers ----------
 window.showModal = (html) => {

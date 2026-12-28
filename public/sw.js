@@ -1,10 +1,10 @@
-const CACHE_NAME = 'scms-bihar-v7';
+const CACHE_NAME = 'scms-bihar-v8';
 const SHELL = [
   '/',
   '/index.html',
   '/privacy.html',
-  '/styles.css?v=7',
-  '/app.js?v=7',
+  '/styles.css?v=8',
+  '/app.js?v=8',
   '/firebase-config.js',
   '/manifest.json',
   '/icon.svg',
